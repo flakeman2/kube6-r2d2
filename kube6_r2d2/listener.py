@@ -22,10 +22,12 @@ from __future__ import annotations
 import argparse
 import logging
 import os
+import queue
 import re
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import wave
 from pathlib import Path
@@ -54,10 +56,14 @@ log = logging.getLogger("listener")
 class MicStream:
     """Raw 16 kHz mono S16 frames from ALSA `arecord`.
 
+    A daemon reader thread drains arecord into a queue so frames are never
+    dropped while the main thread is busy transcribing or playing a reply.
     arecord's stderr is inherited so device errors show up in the log (the
     mic's ALSA card number shifts between boots, which otherwise surfaces as
     a confusing instant stream-EOF).
     """
+
+    _EOF = object()
 
     def __init__(self, device: str) -> None:
         self.proc = subprocess.Popen(
@@ -65,16 +71,47 @@ class MicStream:
              "-c", "1", "-t", "raw", "-q"],
             stdout=subprocess.PIPE,
         )
+        self.queue: queue.Queue = queue.Queue()
+        self._reader = threading.Thread(target=self._drain, daemon=True)
+        self._reader.start()
 
-    def frames(self):
+    def _drain(self) -> None:
         while True:
             data = self.proc.stdout.read(FRAME_BYTES)
             if not data or len(data) < FRAME_BYTES:
+                self.queue.put(self._EOF)
+                return
+            self.queue.put(np.frombuffer(data, dtype=np.int16))
+
+    def frames(self):
+        while True:
+            item = self.queue.get()
+            if item is self._EOF:
                 raise RuntimeError(
                     f"arecord stream ended unexpectedly (exit={self.proc.poll()});"
                     f" check the capture device with `arecord -l`"
                 )
-            yield np.frombuffer(data, dtype=np.int16)
+            yield item
+
+    def flush(self) -> None:
+        """Drop everything buffered so listening starts from live audio.
+
+        Called after a reply finishes playing: the backlog contains the
+        robot's own chirps (and anything spoken while it was busy), which
+        must not re-trigger the wake word.
+        """
+        dropped = 0
+        while True:
+            try:
+                item = self.queue.get_nowait()
+            except queue.Empty:
+                break
+            if item is self._EOF:
+                self.queue.put(self._EOF)
+                break
+            dropped += 1
+        if dropped:
+            log.debug("flushed %d stale frames (%.1fs)", dropped, dropped * 0.08)
 
     def close(self) -> None:
         self.proc.terminate()
@@ -149,6 +186,9 @@ class WavSource:
         for i in range(0, len(self.data), FRAME_SAMPLES):
             yield self.data[i:i + FRAME_SAMPLES]
 
+    def flush(self) -> None:
+        pass
+
     def close(self) -> None:
         pass
 
@@ -173,6 +213,9 @@ class WakeEngine:
     def score(self, chunk: np.ndarray) -> float:
         preds = self.oww.predict(chunk)
         return float(max(preds.values()))
+
+    def reset(self) -> None:
+        self.oww.reset()
 
 
 # --------------------------------------------------------------------------- #
@@ -312,6 +355,10 @@ def run(args: argparse.Namespace) -> int:
                 intent = match_intent(text)
                 log.info("intent: %s", intent or "none")
                 reply(intent, text)
+                # Drop the backlog (robot's own chirps + anything spoken while
+                # we were busy) and reset the wake model before scanning again.
+                wake.reset()
+                source.flush()
 
                 exchanges += 1
                 if args.once:
