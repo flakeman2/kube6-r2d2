@@ -67,10 +67,16 @@ Managed by `uv` (installed to `~/.local/bin/uv`) at `/home/pi/robot-venv`.
 | `smbus2` | 0.6.x | pure-Python I2C API used via `compat/smbus.py` shim for Freenove's `import smbus` (0.6 removed `SMBusWrapper`) |
 | (optional) `sounddevice` | 0.5.x | Only for `--backend sounddevice`; `aplay` is used by default on headless Ubuntu |
 
-Optional `requirements-speech.txt` (when a USB capture device is present):
-`faster-whisper==1.2.1` (replaces archived Mozilla DeepSpeech, which requires
-TF1.x / Python 3.6–3.8) and `openwakeword==0.6.0`, matching the stack already
-used by `hey-jarvis` on this machine.
+Optional `requirements-speech.txt` — **installed and verified 2026-12-31**
+(capture hardware is present: DUNGZDUZ Mini USB Mic, ASIN `B0CNVZ27YH`, TI
+PCM2902 codec `08bb:2902`, ALSA card 3 `USB PnP Sound Device`; `Mic` control at
+50 % gain — speech ~−12 to −26 dBFS over a ~−44 dBFS floor, no 1 kHz USB whine):
+
+| Package | Version | Notes |
+|---|---|---|
+| `faster-whisper` | `1.2.1` | replaces archived Mozilla DeepSpeech (TF1.x / Python 3.6–3.8); `base.en` int8 transcribes a 6 s / 16 kHz clip in 5.4 s on the Pi 4 CPU (model loads ~16 s, downloads from Hugging Face on first run); use `vad_filter=True` in the listener to skip silence |
+| `openwakeword` | `0.6.0` | `hey_jarvis` scores 0.995 on speech / 0.001 on the noise floor. **The wheel ships no models**: run `openwakeword.utils.download_models(model_names=["hey_jarvis_v0.1"])` (GitHub assets) and construct `Model(wakeword_models=["hey_jarvis"], inference_framework="onnx")` — the default `Model()` fails because `tflite-runtime` (kept for the Coral detector) is importable and openwakeword then looks for `.tflite` assets that are not in the wheel |
+| pulled in by the above | `ctranslate2`, `onnxruntime`, `scipy`, `tokenizers`, `av`, … | all have aarch64 wheels; `numpy` stays 1.26.4 |
 
 ## 5. Models / data
 
@@ -103,6 +109,16 @@ detection (`bird` @ 0.88), 0 UAS/I/O errors on SSD.
   LED/camera processes — `kube6_r2d2` bypasses `main.py` and imports the
   Freenove modules directly. To run `main.py`, add
   `multiprocessing.set_start_method("fork", force=True)` at the top.
+- `parameter.py` resolves `params.json` relative to the **current working
+  directory**, so any script importing Freenove modules that use
+  `ParameterManager` (`adc.py`) must run from `Code/Server` (or copy/symlink
+  `params.json` next to it). `motor.py`/`ultrasonic.py`/`infrared.py` do not
+  need it.
+- The onboard ADS7830 ADC (I2C `0x48`, `adc.py`) reads the chassis battery
+  rail on channel 2 (× 3 for PCB v1) — use it as the first motor-bench
+  diagnostic: a 0.0 V rail means the H-bridges have no supply and no PWM value
+  will move a wheel (kube6's cells were dead/missing on 2026-12-31; expect
+  ~7.4 V for a 2S 18650 pack).
 
 ## 7. External services (optional)
 
