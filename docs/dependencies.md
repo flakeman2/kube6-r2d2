@@ -51,7 +51,17 @@ Device lifecycle: `1a6e:089a` (DFU 1.01, declares 896 mA, `Driver=[none]`)
 Google Inc. Add `pi` to `plugdev` for non-root access.
 
 Power caution: Coral (896 mA) + bus-powered SATA SSD + CSI camera + any USB
-mic share the Pi 4 USB budget; use a **powered USB 3 hub** if resets appear.
+mic share the Pi 4 USB budget. This is **observed, not theoretical**: on
+2026-12-31 the Pi took three hard resets during the speech listener's
+model-load disk bursts (one corrupted a `git pull` in flight — 11 empty git
+objects; recovered by re-cloning). `max_usb_current=1` is set in
+`/boot/firmware/config.txt` (CanaKit 5.1 V/3.5 A PSU) and a full 60 s live
+listener run then survived, but later bursts still browned out — use a
+**powered USB 3 hub for the SSD/Coral** before relying on the robot. The
+`systemd/kube6-listener.service` unit keeps models resident so cold-load
+bursts happen once per boot, not per run. Also note: the USB mic's ALSA card
+number shifts between boots (the listener auto-detects it), and its `Mic`
+gain resets to 0 % unless persisted with `sudo alsactl store`.
 
 ## 4. Python 3.11 venv (`requirements.txt`)
 
