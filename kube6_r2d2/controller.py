@@ -1,9 +1,10 @@
 """Chassis abstraction and proportional follow-me controller with safety interlocks.
 
 Motor duties follow the Freenove upstream convention (+duty = forward).
-kube6's fork of Freenove_4WD_Smart_Car_Kit_for_Raspberry_Pi already inverts
-Ordinary_Car.set_motor_model() for its chassis wiring, so positive values here
-drive the robot forward.
+kube6's local clone of upstream Freenove_4WD_Smart_Car_Kit_for_Raspberry_Pi
+carries a committed patch (`2ad3cc1`, `/home/pi/motor-direction.patch`) that
+inverts Ordinary_Car.set_motor_model() for its chassis wiring, so positive
+values here drive the robot forward.
 
 Safety: the front HC-SR04 ultrasonic sensor is a hard interlock. If it reports
 a distance below `stop_distance_cm`, all motors stop immediately, regardless
