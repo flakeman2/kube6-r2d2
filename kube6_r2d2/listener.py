@@ -52,21 +52,28 @@ log = logging.getLogger("listener")
 # Audio sources
 # --------------------------------------------------------------------------- #
 class MicStream:
-    """Raw 16 kHz mono S16 frames from ALSA `arecord`."""
+    """Raw 16 kHz mono S16 frames from ALSA `arecord`.
+
+    arecord's stderr is inherited so device errors show up in the log (the
+    mic's ALSA card number shifts between boots, which otherwise surfaces as
+    a confusing instant stream-EOF).
+    """
 
     def __init__(self, device: str) -> None:
         self.proc = subprocess.Popen(
             ["arecord", "-D", device, "-f", "S16_LE", "-r", str(SAMPLE_RATE),
              "-c", "1", "-t", "raw", "-q"],
             stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL,
         )
 
     def frames(self):
         while True:
             data = self.proc.stdout.read(FRAME_BYTES)
             if not data or len(data) < FRAME_BYTES:
-                raise RuntimeError("arecord stream ended unexpectedly")
+                raise RuntimeError(
+                    f"arecord stream ended unexpectedly (exit={self.proc.poll()});"
+                    f" check the capture device with `arecord -l`"
+                )
             yield np.frombuffer(data, dtype=np.int16)
 
     def close(self) -> None:
@@ -75,6 +82,58 @@ class MicStream:
             self.proc.wait(timeout=2)
         except subprocess.TimeoutExpired:
             self.proc.kill()
+
+
+def first_capture_device() -> str | None:
+    """First hardware capture card from `arecord -l`, as a plughw spec.
+
+    Resolved at startup, not hardcoded: the USB mic's card number depends on
+    enumeration order and changes across reboots.
+    """
+    out = subprocess.run(["arecord", "-l"], capture_output=True, text=True).stdout
+    m = re.search(r"card (\d+):", out)
+    return f"plughw:{m.group(1)},0" if m else None
+
+
+def probe_capture_device(device: str, timeout_s: float = 3.0) -> bool:
+    """True if `arecord -D device` starts producing frames."""
+    try:
+        p = subprocess.Popen(
+            ["arecord", "-D", device, "-f", "S16_LE", "-r", str(SAMPLE_RATE),
+             "-c", "1", "-t", "raw", "-q"],
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return False
+    try:
+        import selectors
+
+        sel = selectors.DefaultSelector()
+        sel.register(p.stdout, selectors.EVENT_READ)
+        ready = sel.select(timeout_s)
+        sel.close()
+        return bool(ready)
+    finally:
+        p.terminate()
+        try:
+            p.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            p.kill()
+
+
+def resolve_capture_device(requested: str) -> str:
+    """Pick the capture device: an explicit spec if it works, else the first
+    capture card found by `arecord -l`."""
+    if requested != "auto" and probe_capture_device(requested):
+        return requested
+    detected = first_capture_device()
+    if not detected:
+        raise RuntimeError("no ALSA capture device found (`arecord -l` is empty)")
+    if requested != "auto":
+        log.warning("device %s failed; falling back to %s", requested, detected)
+    if not probe_capture_device(detected):
+        raise RuntimeError(f"capture device {detected} would not start")
+    return detected
 
 
 class WavSource:
@@ -212,12 +271,17 @@ def reply(intent: str | None, text: str) -> None:
 # Main loop
 # --------------------------------------------------------------------------- #
 def run(args: argparse.Namespace) -> int:
+    # Resolve the mic first so device problems fail fast, before model load.
+    if args.wav:
+        source: MicStream | WavSource = WavSource(args.wav)
+    else:
+        device = resolve_capture_device(args.device)
+        log.info("capture device: %s", device)
+        source = MicStream(device)
     wake = WakeEngine(args.wake_model, vad_threshold=args.vad_threshold)
     stt = Transcriber(args.stt_model)
     log.info("wake engine ready (model=%s, threshold=%.2f)", args.wake_model, args.threshold)
     log.info("stt ready (model=%s, int8, vad_filter)", args.stt_model)
-
-    source = WavSource(args.wav) if args.wav else MicStream(args.device)
     exchanges = 0
     try:
         frames = source.frames()
@@ -272,7 +336,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--threshold", type=float, default=0.5)
     p.add_argument("--vad-threshold", type=float, default=0.0,
                    help="optional silero-VAD gate (e.g. 0.5) to cut false positives")
-    p.add_argument("--device", default="plughw:3,0", help="ALSA capture device")
+    p.add_argument("--device", default="auto",
+                   help="ALSA capture device; 'auto' picks the first card in `arecord -l` (card numbers shift across boots)")
     p.add_argument("--stt-model", default="base.en")
     p.add_argument("--silence-s", type=float, default=1.2, help="silence that ends an utterance")
     p.add_argument("--silence-db", type=float, default=-40.0, help="RMS level counted as silence")
