@@ -13,8 +13,9 @@ system Python 3.14.4.
 | `python3-pyqt5` | `5.15.11+dfsg-3build3` | Freenove `Code/Server/main.py -n` headless mode still creates a `QApplication` |
 | `python3-picamera2` | `0.3.23-0ubuntu2` | Freenove `camera.py`, OV5647 CSI camera |
 | `python3-libcamera` | `0.7.0-1ubuntu2` | libcamera Python bindings for picamera2 |
-| `rpicam-apps` | `1.11.1-1ubuntu2` | `rpicam-vid` raw RGB888 frame pipe into the Python 3.11 venv |
-| `v4l-utils` | `1.32.0-2ubuntu1` | `v4l2-ctl` device/camera checks (`/dev/video0` unicam-image) |
+| `rpicam-apps` | `1.11.1-1ubuntu2` | `rpicam-vid --codec yuv420` raw I420 frame pipe into the Python 3.11 venv |
+| `v4l-utils` | `1.32.0-2ubuntu1` | `v4l2-ctl`, `media-ctl` device/camera checks (`/dev/video0` unicam-image) |
+| `device-tree-compiler` | `1.7.2-2ubuntu1` | `dtc` used to inspect `.dtbo` overlays while diagnosing the camera/ISP chain |
 | `python3-gpiozero` | `2.0.1-0ubuntu2` | Freenove `ultrasonic.py` (HC-SR04), `infrared.py` (IR line sensors) |
 | `python3-smbus` | `4.4-2build3` | Freenove `pca9685.py`, `adc.py` (I2C-1: `0x40`, `0x48`) |
 | `python3-spidev` | `3.6-1build7` | Freenove `spi_ledpixel.py` |

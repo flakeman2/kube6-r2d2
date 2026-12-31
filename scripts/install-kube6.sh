@@ -16,6 +16,19 @@ echo "==> System packages"
 sudo apt-get -o Acquire::ForceIPv4=true update -qq
 sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::ForceIPv4=true install -y -qq $(grep -v '^#' "$REPO_DIR/system-packages.txt" | grep -v '^$')
 
+echo "==> Boot config (camera needs full start4.elf firmware, not start4cd.elf)"
+# gpu_mem=16 selects start_cd firmware with no VCHIQ camera/ISP services.
+BOOT_CFG="/boot/firmware/config.txt"
+if grep -q '^gpu_mem=' "$BOOT_CFG"; then
+  if ! grep -q '^gpu_mem=128$' "$BOOT_CFG"; then
+    sudo cp -a "$BOOT_CFG" "${BOOT_CFG}.bak.$(date +%Y%m%d-%H%M%S)"
+    sudo sed -i 's/^gpu_mem=.*/gpu_mem=128/' "$BOOT_CFG"
+    echo "Updated gpu_mem to 128 (backup saved); reboot required for camera."
+  fi
+else
+  echo 'gpu_mem=128' | sudo tee -a "$BOOT_CFG" >/dev/null
+fi
+
 echo "==> Coral Edge TPU runtime (community fork; Google's apt repo is 404)"
 curl -fL -o "$WORK_DIR/libedgetpu1-std.deb" \
   "https://github.com/feranick/libedgetpu/releases/download/${LIBEDGETPU_VER}/libedgetpu1-std_16.0tf2.19.1-1.ubuntu24.04_arm64.deb"

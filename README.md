@@ -21,7 +21,7 @@ for the full hardware/BOM, storage post-mortem, tuning, and roadmap.
 | Path | Purpose |
 |---|---|
 | `kube6_r2d2/detector.py` | EfficientDet-Lite0 320 int8 Edge TPU inference + COCO decoding |
-| `kube6_r2d2/camera.py` | `rpicam-vid` raw RGB888 frame source (and still-image source for tests) |
+| `kube6_r2d2/camera.py` | `rpicam-vid --codec yuv420` raw frame source (I420→RGB in numpy) + still-image source for tests |
 | `kube6_r2d2/controller.py` | Proportional follow controller + Freenove chassis driver + safety interlock |
 | `kube6_r2d2/follow.py` | Main CLI loop + debounced R2-D2 voice events |
 | `r2d2_say.py` | Port of `flakeman2/PyTalk-R2D2` to Python 3 (`sounddevice`/`aplay`) |
@@ -50,9 +50,12 @@ for the full hardware/BOM, storage post-mortem, tuning, and roadmap.
   mic input) or a native USB microphone. `arecord -l` must list a capture
   device before enabling STT.
 
-Fleet tuning active on kube6: `over_voltage=6`, `arm_freq=2000`, `gpu_mem=16`,
-`dtoverlay=disable-wifi`/`disable-bt` deliberately **omitted** (wlan0 is the
-only link).
+Fleet tuning active on kube6: `over_voltage=6`, `arm_freq=2000`, with
+`gpu_mem=128` **overriding** the fleet default `gpu_mem=16` — `gpu_mem=16`
+loads the cut-down `start_cd` firmware, which has no VCHIQ camera/ISP services
+(`bcm2835_mmal_vchiq: Failed to open VCHI service connection (status=-22)`) and
+leaves libcamera with no cameras. `dtoverlay=disable-wifi`/`disable-bt` are
+deliberately **omitted** (wlan0 is the only link).
 
 ## Install
 

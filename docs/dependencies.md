@@ -11,7 +11,7 @@ versions), see [system-packages.md](system-packages.md).
 |---|---|---|
 | OS | Ubuntu 26.04.1 arm64 | fleet baseline |
 | Kernel | `7.0.0-1017-raspi` | matches installed `linux-headers-7.0.0-1017-raspi` for DKMS |
-| Boot config | `over_voltage=6`, `arm_freq=2000`, `gpu_mem=16` | fleet tuning; 2.0 GHz verified under 4-core load, `throttled=0x0` |
+| Boot config | `over_voltage=6`, `arm_freq=2000`, `gpu_mem=128` | fleet tuning + camera override; `gpu_mem=16` forces `start_cd` firmware without VCHIQ camera/ISP services. 2.0 GHz verified under 4-core load, `throttled=0x0` |
 | Wi-Fi | `wlan0` static `192.168.0.66` (`/etc/netplan/50-cloud-init.yaml`) | only network link; `disable-wifi`/`disable-bt` omitted |
 | Storage | StarTech USB3S2SAT3CB (`14b0:0206`) + 250 GB SATA SSD | replaces failed JMS583 NVMe enclosure (UAS resets); avoid all JMicron bridges on Pi 4 USB3 boot |
 | NTP | required before TLS calls | stale Sept 16 timestamp on boot, corrected in ~3–5 min |
@@ -22,7 +22,7 @@ versions), see [system-packages.md](system-packages.md).
 |---|---|---|
 | `python3-pyqt5` | Freenove `Code/Server/main.py -n` | headless still requires `QApplication`; run with `QT_QPA_PLATFORM=offscreen` if no display |
 | `python3-picamera2`, `python3-libcamera` | Freenove `camera.py` | OV5647 CSI camera; system Python only |
-| `rpicam-apps`, `v4l-utils` | `RpicamRawSource`, camera checks | `rpicam-vid` streams raw RGB888 to the Python 3.11 venv; `v4l2-ctl` for V4L2 checks |
+| `rpicam-apps`, `v4l-utils` | `RpicamRawSource`, camera checks | Ubuntu's `rpicam-vid` 1.11.1 has no `--fmt`/`--pixel-format`; `--codec yuv420` streams raw I420 to the Python 3.11 venv, converted to RGB with numpy. `v4l2-ctl` for V4L2 checks |
 | `python3-gpiozero` | Freenove `ultrasonic.py`, `infrared.py` | HC-SR04 + IR line sensors |
 | `python3-smbus`, `python3-spidev` | Freenove `pca9685.py`, `adc.py`, `spi_ledpixel.py` | I2C-1 (`0x40` PCA9685, `0x48` ADS7830), SPI |
 | `python3-numpy`, `python3-opencv` | Freenove + vision helpers | system Python |
