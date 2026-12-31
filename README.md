@@ -41,7 +41,7 @@ for the full hardware/BOM, storage post-mortem, tuning, and roadmap.
 - Boot/root: 250 GB SATA SSD behind StarTech USB3S2SAT3CB (`14b0:0206`, ASM1153E)
 - Freenove 4WD chassis: PCA9685 (`i2c-1`, `0x40`), ADS7830 (`0x48`), HC-SR04
   (`GPIO 27` trigger / `22` echo), 3× IR line sensors (`GPIO 14/15/23`),
-  OV5647 CSI camera (`/dev/video0`, `unicam-image`)
+  OV5647 CSI camera (`/dev/video0`, `unicam-image`; requires `gpu_mem=128`)
 - Coral USB Accelerator (`1a6e:089a` DFU → `18d1:9302` runtime, ~896 mA)
 - Audio out: Pi 3.5 mm jack (`bcm2835_headpho`) or HDMI
 - **Mic input:** Pi 4's 3.5 mm jack is **output-only** (no ADC). A 3.5 mm

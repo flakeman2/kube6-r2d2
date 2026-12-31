@@ -89,6 +89,13 @@ class ChassisDriver:
         self.sonic = None
         self.infrared = None
         if not dry_run:
+            # Ubuntu 26.04's /dev/gpiomem is root:0600; gpiozero's native pin
+            # factory fails. LGPIOFactory uses /dev/gpiochip0 (group dialout).
+            from gpiozero import Device
+            from gpiozero.pins.lgpio import LGPIOFactory
+
+            Device.pin_factory = LGPIOFactory()
+
             # smbus2 provides the SMBus API used by Freenove's pca9685.py/adc.py.
             sys.path.insert(0, str(REPO_ROOT / "compat"))
             sys.path.insert(0, str(freenove_path))

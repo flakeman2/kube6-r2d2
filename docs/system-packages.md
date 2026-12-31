@@ -17,6 +17,8 @@ system Python 3.14.4.
 | `v4l-utils` | `1.32.0-2ubuntu1` | `v4l2-ctl`, `media-ctl` device/camera checks (`/dev/video0` unicam-image) |
 | `device-tree-compiler` | `1.7.2-2ubuntu1` | `dtc` used to inspect `.dtbo` overlays while diagnosing the camera/ISP chain |
 | `python3-gpiozero` | `2.0.1-0ubuntu2` | Freenove `ultrasonic.py` (HC-SR04), `infrared.py` (IR line sensors) |
+| `python3-lgpio`, `python3-rpi-lgpio`, `liblgpio-dev` | `0.2.0.0-0ubuntu6`, `0.6-0ubuntu2` | gpiochip0 GPIO backend: Ubuntu 26.04's `/dev/gpiomem` is root:0600, so `LGPIOFactory` is required (also builds `lgpio==0.2.2.0` in the Python 3.11 venv) |
+| `python3-rpi-ws281x` | `3.1.0-0ubuntu6` | Freenove `rpi_ledpixel.py` (WS281x RGB LEDs) imported by `main.py` |
 | `python3-smbus` | `4.4-2build3` | Freenove `pca9685.py`, `adc.py` (I2C-1: `0x40`, `0x48`) |
 | `python3-spidev` | `3.6-1build7` | Freenove `spi_ledpixel.py` |
 | `python3-numpy` | `1:2.3.5+ds-3ubuntu1` | Freenove / system Python numerical helpers |

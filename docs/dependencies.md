@@ -23,8 +23,10 @@ versions), see [system-packages.md](system-packages.md).
 | `python3-pyqt5` | Freenove `Code/Server/main.py -n` | headless still requires `QApplication`; run with `QT_QPA_PLATFORM=offscreen` if no display |
 | `python3-picamera2`, `python3-libcamera` | Freenove `camera.py` | OV5647 CSI camera; system Python only |
 | `rpicam-apps`, `v4l-utils` | `RpicamRawSource`, camera checks | Ubuntu's `rpicam-vid` 1.11.1 has no `--fmt`/`--pixel-format`; `--codec yuv420` streams raw I420 to the Python 3.11 venv, converted to RGB with numpy. `v4l2-ctl` for V4L2 checks |
-| `python3-gpiozero` | Freenove `ultrasonic.py`, `infrared.py` | HC-SR04 + IR line sensors |
+| `python3-gpiozero`, `python3-lgpio`, `python3-rpi-lgpio`, `liblgpio-dev` | Freenove `ultrasonic.py`, `infrared.py`; `ChassisDriver` | HC-SR04 + IR line sensors via `LGPIOFactory` on `/dev/gpiochip0` (Ubuntu 26.04's `/dev/gpiomem` is root:0600); `liblgpio-dev` also lets `uv` build `lgpio` for Python 3.11 |
+| `python3-rpi-ws281x` | Freenove `rpi_ledpixel.py` via `main.py` | WS281x RGB LEDs |
 | `python3-smbus`, `python3-spidev` | Freenove `pca9685.py`, `adc.py`, `spi_ledpixel.py` | I2C-1 (`0x40` PCA9685, `0x48` ADS7830), SPI |
+| `device-tree-compiler` | camera/ISP diagnosis (`dtc`) | inspecting `.dtbo` overlays in `/boot/firmware/current/overlays` |
 | `python3-numpy`, `python3-opencv` | Freenove + vision helpers | system Python |
 | `alsa-utils`, `libportaudio2`, `python3-pyaudio`, `python3-sounddevice` | `r2d2_say.py`, capture checks | `aplay`/`arecord` are the primary ALSA path; PortAudio/sounddevice raises `PaErrorCode -9999` on headless Ubuntu without PulseAudio, so it's optional (`--backend sounddevice`) |
 | `dkms`, `build-essential`, `udev`, `curl`, `libusb-1.0-0` | Coral runtime + installer | `libusb-1.0-0` is the actual USB Coral transport |
@@ -61,7 +63,8 @@ Managed by `uv` (installed to `~/.local/bin/uv`) at `/home/pi/robot-venv`.
 | `numpy` | `1.26.4` | `tflite-runtime 2.14.0` C extension is built against NumPy 1.x; NumPy 2.x fails with `_ARRAY_API not found` |
 | `Pillow` | 13.x | JPEG decode / resize for detector input |
 | `gpiozero` | 2.x | pure-Python wheel; mirrors system package for chassis driver |
-| `smbus2` | 0.6.x | pure-Python I2C API used via `compat/smbus.py` shim for Freenove's `import smbus` |
+| `lgpio` | `0.2.2.0` | built against `liblgpio-dev`; provides `LGPIOFactory` for gpiozero on Ubuntu 26.04 |
+| `smbus2` | 0.6.x | pure-Python I2C API used via `compat/smbus.py` shim for Freenove's `import smbus` (0.6 removed `SMBusWrapper`) |
 | (optional) `sounddevice` | 0.5.x | Only for `--backend sounddevice`; `aplay` is used by default on headless Ubuntu |
 
 Optional `requirements-speech.txt` (when a USB capture device is present):
@@ -93,6 +96,13 @@ detection (`bird` @ 0.88), 0 UAS/I/O errors on SSD.
 - `Code/Server/main.py -n` / `-t` is upstream-native headless mode (the 2021
   `flakeman2` fork's headless CLI patch is obsolete); only `input_navigation.py`
   remains fork-only.
+- `main.py` creates `params.json` on first run (`Connect_Version`, `Pcb_Version`,
+  `Pi_Version`); on kube6 use `2`, `1`, `1` and `QT_QPA_PLATFORM=offscreen`.
+  Python 3.14 changed Linux's default multiprocessing start method to
+  `forkserver`, which cannot pickle the PyQt `mywindow` object when starting
+  LED/camera processes — `kube6_r2d2` bypasses `main.py` and imports the
+  Freenove modules directly. To run `main.py`, add
+  `multiprocessing.set_start_method("fork", force=True)` at the top.
 
 ## 7. External services (optional)
 
