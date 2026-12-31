@@ -12,8 +12,9 @@ WORK_DIR="$(mktemp -d)"
 trap 'rm -rf "$WORK_DIR"' EXIT
 
 echo "==> System packages"
-sudo apt-get update -qq
-sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq $(grep -v '^#' "$REPO_DIR/system-packages.txt" | grep -v '^$')
+# ForceIPv4 avoids a multi-minute stall on kube6's IPv6 route to archive.ubuntu.com.
+sudo apt-get -o Acquire::ForceIPv4=true update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::ForceIPv4=true install -y -qq $(grep -v '^#' "$REPO_DIR/system-packages.txt" | grep -v '^$')
 
 echo "==> Coral Edge TPU runtime (community fork; Google's apt repo is 404)"
 curl -fL -o "$WORK_DIR/libedgetpu1-std.deb" \

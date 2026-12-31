@@ -6,4 +6,3 @@ numpy==1.26.4
 Pillow>=10,<14
 gpiozero>=2.0
 smbus2>=0.5
-sounddevice>=0.5

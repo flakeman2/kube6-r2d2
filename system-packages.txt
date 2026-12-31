@@ -1,10 +1,14 @@
-# Ubuntu 26.04 (resolute) arm64 packages for system Python 3.14 + Freenove server:
+# Ubuntu 26.04 (resolute) arm64 packages installed for the kube6 robot.
+# System Python is 3.14.4 (Freenove server + camera/GPIO/ALSA tooling).
 alsa-utils
 build-essential
 curl
+debhelper
+devscripts
 dkms
 libportaudio2
 libusb-1.0-0
+linux-headers-7.0.0-1017-raspi
 python3-gpiozero
 python3-libcamera
 python3-numpy
@@ -18,5 +22,7 @@ python3-spidev
 python3-venv
 rpicam-apps
 smartmontools
+strace
 udev
+usbutils
 v4l-utils

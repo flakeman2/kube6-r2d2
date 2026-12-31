@@ -11,7 +11,9 @@ interlock, plus R2-D2 chirps on acquisition/loss. The cluster's kagent is
 optional and intentionally kept out of the control loop.
 
 See [docs/dependencies.md](docs/dependencies.md) for the complete dependency
-matrix and [raspberry-pi-dramble/docs/kube6.md](https://github.com/flakeman2/raspberry-pi-dramble/blob/master/docs/kube6.md)
+matrix, [docs/system-packages.md](docs/system-packages.md) for the exact apt
+packages and `.deb`s installed on kube6, and
+[raspberry-pi-dramble/docs/kube6.md](https://github.com/flakeman2/raspberry-pi-dramble/blob/master/docs/kube6.md)
 for the full hardware/BOM, storage post-mortem, tuning, and roadmap.
 
 ## Layout

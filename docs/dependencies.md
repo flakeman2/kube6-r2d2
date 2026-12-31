@@ -1,7 +1,9 @@
 # Dependency matrix (kube6)
 
 All versions verified on kube6: Ubuntu 26.04.1 (`resolute`) arm64, kernel
-`7.0.0-1017-raspi`, system Python 3.14.4, robot venv Python 3.11.18.
+`7.0.0-1017-raspi`, system Python 3.14.4, robot venv Python 3.11.18. For the
+audited list of every apt package and `.deb` actually installed on kube6 (with
+versions), see [system-packages.md](system-packages.md).
 
 ## 1. OS / kernel / boot
 
@@ -24,7 +26,7 @@ All versions verified on kube6: Ubuntu 26.04.1 (`resolute`) arm64, kernel
 | `python3-gpiozero` | Freenove `ultrasonic.py`, `infrared.py` | HC-SR04 + IR line sensors |
 | `python3-smbus`, `python3-spidev` | Freenove `pca9685.py`, `adc.py`, `spi_ledpixel.py` | I2C-1 (`0x40` PCA9685, `0x48` ADS7830), SPI |
 | `python3-numpy`, `python3-opencv` | Freenove + vision helpers | system Python |
-| `python3-sounddevice`, `python3-pyaudio`, `libportaudio2`, `alsa-utils` | `r2d2_say.py`, capture checks | `aplay`/`arecord` for ALSA |
+| `alsa-utils`, `libportaudio2`, `python3-pyaudio`, `python3-sounddevice` | `r2d2_say.py`, capture checks | `aplay`/`arecord` are the primary ALSA path; PortAudio/sounddevice raises `PaErrorCode -9999` on headless Ubuntu without PulseAudio, so it's optional (`--backend sounddevice`) |
 | `dkms`, `build-essential`, `udev`, `curl`, `libusb-1.0-0` | Coral runtime + installer | `libusb-1.0-0` is the actual USB Coral transport |
 | `smartmontools` | SSD health checks | SMART PASSED baseline |
 
@@ -60,7 +62,7 @@ Managed by `uv` (installed to `~/.local/bin/uv`) at `/home/pi/robot-venv`.
 | `Pillow` | 13.x | JPEG decode / resize for detector input |
 | `gpiozero` | 2.x | pure-Python wheel; mirrors system package for chassis driver |
 | `smbus2` | 0.6.x | pure-Python I2C API used via `compat/smbus.py` shim for Freenove's `import smbus` |
-| `sounddevice` | 0.5.x | Python 3 playback for `r2d2_say.py` (uses system `libportaudio2`) |
+| (optional) `sounddevice` | 0.5.x | Only for `--backend sounddevice`; `aplay` is used by default on headless Ubuntu |
 
 Optional `requirements-speech.txt` (when a USB capture device is present):
 `faster-whisper==1.2.1` (replaces archived Mozilla DeepSpeech, which requires

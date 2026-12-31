@@ -2,8 +2,9 @@
 """Port of flakeman2/PyTalk-R2D2 r2d2.py to modern Python 3.
 
 Plays the 29 R2-D2 phoneme WAVs (22050 Hz, 16-bit mono) for alphabetic
-characters in the input string. Playback uses sounddevice (or `aplay` as a
-fallback); no `pyaudio` build or hardcoded python3.5 shebang required.
+characters in the input string. Playback uses `aplay` (ALSA) by default, or
+`sounddevice --backend sounddevice` when a PortAudio host is available; no
+`pyaudio` build or hardcoded python3.5 shebang required.
 
 Usage:
     ./r2d2_say.py "hello there"
@@ -53,20 +54,8 @@ def write_wav(data: bytes, path: str | Path) -> None:
         wf.writeframes(data)
 
 
-def play_pcm(data: bytes, device: str | int | None = None) -> None:
-    """Play raw 16-bit mono PCM via sounddevice, falling back to `aplay`."""
-    if not data:
-        return
-    try:
-        import numpy as np
-        import sounddevice as sd
-
-        sd.play(np.frombuffer(data, dtype="<i2"), samplerate=SAMPLE_RATE, device=device)
-        sd.wait()
-        return
-    except Exception as exc:  # noqa: BLE001 - aplay is the fallback path
-        print(f"sounddevice playback unavailable ({exc}), trying aplay", file=sys.stderr)
-
+def play_aplay(data: bytes, device: str | int | None = None) -> None:
+    """Play raw 16-bit mono PCM through ALSA `aplay`."""
     cmd = ["aplay", "-q", "-t", "raw", "-f", "S16_LE", "-r", str(SAMPLE_RATE), "-c", "1"]
     if device is not None:
         cmd += ["-D", str(device)]
@@ -75,11 +64,37 @@ def play_pcm(data: bytes, device: str | int | None = None) -> None:
         raise RuntimeError(f"aplay failed with exit code {proc.returncode}")
 
 
-def say(word: str, output_wav: str | Path | None = None, device: str | int | None = None) -> bytes:
+def play_sounddevice(data: bytes, device: str | int | None = None) -> None:
+    import numpy as np
+    import sounddevice as sd
+
+    sd.play(np.frombuffer(data, dtype="<i2"), samplerate=SAMPLE_RATE, device=device)
+    sd.wait()
+
+
+def play_pcm(data: bytes, device: str | int | None = None, backend: str = "aplay") -> None:
+    """Play raw 16-bit mono PCM via ALSA (default) or PortAudio."""
+    if not data:
+        return
+    if backend == "sounddevice":
+        try:
+            play_sounddevice(data, device=device)
+            return
+        except Exception as exc:  # noqa: BLE001 - aplay is the fallback path
+            print(f"sounddevice playback unavailable ({exc}), trying aplay", file=sys.stderr)
+    play_aplay(data, device=device)
+
+
+def say(
+    word: str,
+    output_wav: str | Path | None = None,
+    device: str | int | None = None,
+    backend: str = "aplay",
+) -> bytes:
     data = phoneme_bytes(word)
     if output_wav:
         write_wav(data, output_wav)
-    play_pcm(data, device=device)
+    play_pcm(data, device=device, backend=backend)
     return data
 
 
@@ -87,21 +102,20 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Speak text in R2-D2 phonemes")
     parser.add_argument("text", nargs="?", help="text to speak (alphabetic characters are played)")
     parser.add_argument("--wav", help="also save the rendered WAV to this path")
-    parser.add_argument("--device", help="sounddevice index/name or ALSA device for aplay")
+    parser.add_argument("--device", help="ALSA device for aplay (e.g. default, plughw:0,0)")
+    parser.add_argument("--backend", choices=["aplay", "sounddevice"], default="aplay")
     parser.add_argument("--out-wav", action="store_true", help="write out.wav like the original r2d2.py")
-    parser.add_argument("--list-devices", action="store_true", help="list sounddevice output devices")
+    parser.add_argument("--list-devices", action="store_true", help="list ALSA playback devices via aplay -l")
     args = parser.parse_args()
 
     if args.list_devices:
-        import sounddevice as sd
-
-        print(sd.query_devices())
+        subprocess.run(["aplay", "-l"], check=True)
         return 0
     if args.text is None:
         parser.error("provide text to speak (or --list-devices)")
 
     out = args.wav or ("out.wav" if args.out_wav else None)
-    say(args.text, output_wav=out, device=args.device)
+    say(args.text, output_wav=out, device=args.device, backend=args.backend)
     return 0
 
 
