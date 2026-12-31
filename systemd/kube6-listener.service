@@ -1,0 +1,20 @@
+[Unit]
+Description=kube6 speech listener: "hey jarvis" -> STT -> intent -> R2-D2 reply
+After=network-online.target sound.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+SupplementaryGroups=plugdev i2c gpio video audio
+WorkingDirectory=/home/pi/github.com/kube6-r2d2
+Environment=PYTHONUNBUFFERED=1
+# Models load once at start and stay resident: repeated cold model loads are
+# disk-read bursts, which have browned out this bus-powered-SSD setup.
+ExecStart=/home/pi/robot-venv/bin/python -m kube6_r2d2.listener
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
