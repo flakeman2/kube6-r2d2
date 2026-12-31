@@ -19,7 +19,7 @@ int main(void) {
   struct edgetpu_device *devices = edgetpu_list_devices(&n);
   printf("devices enumerated: %zu\n", n);
   for (size_t i = 0; i < n; ++i) {
-    printf("  [%zu] type=%d (%s) path=%s\n", (int)i, devices[i].type,
+    printf("  [%zu] type=%d (%s) path=%s\n", i, devices[i].type,
            devices[i].type == 1 ? "USB" : "PCIe",
            devices[i].path ? devices[i].path : "(null)");
     void *delegate = edgetpu_create_delegate(devices[i].type, devices[i].path, NULL, 0);
