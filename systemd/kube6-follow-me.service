@@ -1,0 +1,18 @@
+[Unit]
+Description=kube6 local Coral follow-me + R2-D2 voice
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=pi
+Group=pi
+SupplementaryGroups=plugdev i2c gpio video audio
+WorkingDirectory=/home/pi/github.com/kube6-r2d2
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/pi/robot-venv/bin/python -m kube6_r2d2.follow --verbose
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

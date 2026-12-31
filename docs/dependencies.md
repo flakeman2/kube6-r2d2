@@ -1,0 +1,100 @@
+# Dependency matrix (kube6)
+
+All versions verified on kube6: Ubuntu 26.04.1 (`resolute`) arm64, kernel
+`7.0.0-1017-raspi`, system Python 3.14.4, robot venv Python 3.11.18.
+
+## 1. OS / kernel / boot
+
+| Item | Value | Why |
+|---|---|---|
+| OS | Ubuntu 26.04.1 arm64 | fleet baseline |
+| Kernel | `7.0.0-1017-raspi` | matches installed `linux-headers-7.0.0-1017-raspi` for DKMS |
+| Boot config | `over_voltage=6`, `arm_freq=2000`, `gpu_mem=16` | fleet tuning; 2.0 GHz verified under 4-core load, `throttled=0x0` |
+| Wi-Fi | `wlan0` static `192.168.0.66` (`/etc/netplan/50-cloud-init.yaml`) | only network link; `disable-wifi`/`disable-bt` omitted |
+| Storage | StarTech USB3S2SAT3CB (`14b0:0206`) + 250 GB SATA SSD | replaces failed JMS583 NVMe enclosure (UAS resets); avoid all JMicron bridges on Pi 4 USB3 boot |
+| NTP | required before TLS calls | stale Sept 16 timestamp on boot, corrected in ~3–5 min |
+
+## 2. System apt packages (`system-packages.txt`)
+
+| Package | Used by | Notes |
+|---|---|---|
+| `python3-pyqt5` | Freenove `Code/Server/main.py -n` | headless still requires `QApplication`; run with `QT_QPA_PLATFORM=offscreen` if no display |
+| `python3-picamera2`, `python3-libcamera` | Freenove `camera.py` | OV5647 CSI camera; system Python only |
+| `rpicam-apps`, `v4l-utils` | `RpicamRawSource`, camera checks | `rpicam-vid` streams raw RGB888 to the Python 3.11 venv; `v4l2-ctl` for V4L2 checks |
+| `python3-gpiozero` | Freenove `ultrasonic.py`, `infrared.py` | HC-SR04 + IR line sensors |
+| `python3-smbus`, `python3-spidev` | Freenove `pca9685.py`, `adc.py`, `spi_ledpixel.py` | I2C-1 (`0x40` PCA9685, `0x48` ADS7830), SPI |
+| `python3-numpy`, `python3-opencv` | Freenove + vision helpers | system Python |
+| `python3-sounddevice`, `python3-pyaudio`, `libportaudio2`, `alsa-utils` | `r2d2_say.py`, capture checks | `aplay`/`arecord` for ALSA |
+| `dkms`, `build-essential`, `udev`, `curl`, `libusb-1.0-0` | Coral runtime + installer | `libusb-1.0-0` is the actual USB Coral transport |
+| `smartmontools` | SSD health checks | SMART PASSED baseline |
+
+## 3. Coral Edge TPU runtime
+
+**Important:** Google's `coral-edgetpu-stable` apt repository now returns HTTP
+404 (Google archived Coral in 2026). Use the maintained community builds:
+
+| Artifact | Version | Purpose |
+|---|---|---|
+| `libedgetpu1-std_16.0tf2.19.1-1.ubuntu24.04_arm64.deb` | 16.0TF2.19.1-1 | `libedgetpu.so.1` + udev rules (`plugdev`) |
+| `libedgetpu-dev_16.0tf2.19.1-1.ubuntu24.04_arm64.deb` | 16.0TF2.19.1-1 | `/usr/include/edgetpu_c.h` for `scripts/coral-check.c` |
+| `gasket-dkms_1.0-18.4_all.deb` (feranick/gasket-driver) | 1.0-18.4 | **PCIe/M.2 Coral only**; the USB Accelerator talks over libusb and needs no kernel driver |
+
+Source: `https://github.com/feranick/libedgetpu/releases/tag/16.0TF2.19.1-1`
+and `https://github.com/feranick/gasket-driver/releases/tag/1.0-18.4`.
+
+Device lifecycle: `1a6e:089a` (DFU 1.01, declares 896 mA, `Driver=[none]`)
+→ `edgetpu_create_delegate()` loads firmware → re-enumerates as `18d1:9302`
+Google Inc. Add `pi` to `plugdev` for non-root access.
+
+Power caution: Coral (896 mA) + bus-powered SATA SSD + CSI camera + any USB
+mic share the Pi 4 USB budget; use a **powered USB 3 hub** if resets appear.
+
+## 4. Python 3.11 venv (`requirements.txt`)
+
+Managed by `uv` (installed to `~/.local/bin/uv`) at `/home/pi/robot-venv`.
+
+| Package | Version | Why pinned |
+|---|---|---|
+| `tflite-runtime` | `2.14.0` | last release with aarch64 Linux wheels; Python 3.8–3.11 only |
+| `numpy` | `1.26.4` | `tflite-runtime 2.14.0` C extension is built against NumPy 1.x; NumPy 2.x fails with `_ARRAY_API not found` |
+| `Pillow` | 13.x | JPEG decode / resize for detector input |
+| `gpiozero` | 2.x | pure-Python wheel; mirrors system package for chassis driver |
+| `smbus2` | 0.6.x | pure-Python I2C API used via `compat/smbus.py` shim for Freenove's `import smbus` |
+| `sounddevice` | 0.5.x | Python 3 playback for `r2d2_say.py` (uses system `libportaudio2`) |
+
+Optional `requirements-speech.txt` (when a USB capture device is present):
+`faster-whisper==1.2.1` (replaces archived Mozilla DeepSpeech, which requires
+TF1.x / Python 3.6–3.8) and `openwakeword==0.6.0`, matching the stack already
+used by `hey-jarvis` on this machine.
+
+## 5. Models / data
+
+| File | Source | Size |
+|---|---|---|
+| `efficientdet_lite0_320_ptq_edgetpu.tflite` | `google-coral/test_data` raw | 5.7 MB |
+| `coco_labels.txt` | `google-coral/test_data` raw (0-based; index 0 = `person`) | 661 B |
+| `parrot.jpg` | `google-coral/test_data` raw (smoke test) | 583 KB |
+| `sounds/*.wav` (29 phonemes) | `flakeman2/PyTalk-R2D2` | 22050 Hz, 16-bit mono |
+
+Verified TPU performance: ~70–80 ms dummy invoke, ~96 ms real `parrot.jpg`
+detection (`bird` @ 0.88), 0 UAS/I/O errors on SSD.
+
+## 6. Freenove chassis code
+
+- Repo: `https://github.com/Freenove/Freenove_4WD_Smart_Car_Kit_for_Raspberry_Pi.git` at upstream `a49db4b` (fast-forwarded from `faa05be`).
+- Local commit `2ad3cc1` in `flakeman2`'s working clone inverts duty signs in
+  `Code/Server/motor.py` `Ordinary_Car.set_motor_model()` for kube6's chassis
+  wiring; saved diff at `/home/pi/motor-direction.patch`.
+- Do **not** run `Code/setup.py`: it prompts interactively for a camera model,
+  rewrites `/boot/firmware/config.txt`, and calls `sudo pip3` (blocked by
+  PEP 668 on Ubuntu 26.04). Install dependencies via apt/venv instead.
+- `Code/Server/main.py -n` / `-t` is upstream-native headless mode (the 2021
+  `flakeman2` fork's headless CLI patch is obsolete); only `input_navigation.py`
+  remains fork-only.
+
+## 7. External services (optional)
+
+- kagent 1.0.1 + Substrate 1.0.0 on the cluster: no Coral provider exists.
+  Use kagent only for high-level intent via a LAN-only MCP bridge or A2A 1.0
+  client through the Traefik-gated `/mcp` and `/a2a` routes; wait for NTP sync
+  before any HTTPS call. Never widen the kagent controller's ClusterIP Service.

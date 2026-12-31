@@ -1,0 +1,22 @@
+# Ubuntu 26.04 (resolute) arm64 packages for system Python 3.14 + Freenove server:
+alsa-utils
+build-essential
+curl
+dkms
+libportaudio2
+libusb-1.0-0
+python3-gpiozero
+python3-libcamera
+python3-numpy
+python3-opencv
+python3-picamera2
+python3-pyaudio
+python3-pyqt5
+python3-smbus
+python3-sounddevice
+python3-spidev
+python3-venv
+rpicam-apps
+smartmontools
+udev
+v4l-utils
