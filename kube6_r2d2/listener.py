@@ -36,6 +36,11 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:  # for r2d2_say
     sys.path.insert(0, str(REPO_ROOT))
 
+# Models are cached on the robot; never contact Hugging Face at load time.
+# Keeps the listener working with the WAN down and right after boot, before
+# NTP fixes the (RTC-less) clock — a stale clock breaks TLS outright.
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+
 SAMPLE_RATE = 16000
 FRAME_SAMPLES = 1280  # 80 ms — the openWakeWord frame size
 FRAME_BYTES = FRAME_SAMPLES * 2
