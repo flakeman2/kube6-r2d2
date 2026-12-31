@@ -7,7 +7,6 @@ curl
 debhelper
 devscripts
 dkms
-device-tree-compiler
 liblgpio-dev
 libportaudio2
 libusb-1.0-0

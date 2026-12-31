@@ -17,7 +17,7 @@ system Python 3.14.4.
 | `v4l-utils` | `1.32.0-2ubuntu1` | `v4l2-ctl`, `media-ctl` device/camera checks (`/dev/video0` unicam-image) |
 | `device-tree-compiler` | `1.7.2-2ubuntu1` | `dtc` used to inspect `.dtbo` overlays while diagnosing the camera/ISP chain |
 | `python3-gpiozero` | `2.0.1-0ubuntu2` | Freenove `ultrasonic.py` (HC-SR04), `infrared.py` (IR line sensors) |
-| `python3-lgpio`, `python3-rpi-lgpio`, `liblgpio-dev` | `0.2.0.0-0ubuntu6`, `0.6-0ubuntu2` | gpiochip0 GPIO backend: Ubuntu 26.04's `/dev/gpiomem` is root:0600, so `LGPIOFactory` is required (also builds `lgpio==0.2.2.0` in the Python 3.11 venv) |
+| `python3-lgpio`, `python3-rpi-lgpio`, `liblgpio-dev` | `0.2.0.0-0ubuntu6`, `0.6-0ubuntu2`, `0.2.0.0-0ubuntu6` | gpiochip0 GPIO backend: Ubuntu 26.04's `/dev/gpiomem` is root:0600, so `LGPIOFactory` is required (also builds `lgpio==0.2.2.0` in the Python 3.11 venv) |
 | `python3-rpi-ws281x` | `3.1.0-0ubuntu6` | Freenove `rpi_ledpixel.py` (WS281x RGB LEDs) imported by `main.py` |
 | `python3-smbus` | `4.4-2build3` | Freenove `pca9685.py`, `adc.py` (I2C-1: `0x40`, `0x48`) |
 | `python3-spidev` | `3.6-1build7` | Freenove `spi_ledpixel.py` |
@@ -39,19 +39,19 @@ system Python 3.14.4.
 |---|---|---|
 | `dkms` | `3.2.2-1ubuntu1` | DKMS build of `gasket-dkms` against kernel headers |
 | `linux-headers-7.0.0-1017-raspi` | `7.0.0-1017.17` | required to build `gasket/1.0` (`gasket.ko.zst`, `apex.ko.zst`) |
-| `build-essential` | — | `gcc` for kernel module and `scripts/coral-check.c` |
-| `devscripts`, `debhelper` | — | installed during Coral `.deb` investigation (optional at runtime) |
-| `libusb-1.0-0` | — | **actual USB Coral transport** used by `libedgetpu.so.1` |
+| `build-essential` | `12.12ubuntu2.26.04.2` | `gcc` for kernel module and `scripts/coral-check.c` |
+| `devscripts`, `debhelper` | `2.26.7`, `13.31ubuntu1` | installed during Coral `.deb` investigation (optional at runtime) |
+| `libusb-1.0-0` | `2:1.0.29-2build1` | **actual USB Coral transport** used by `libedgetpu.so.1` |
 | `udev` | `259.9-0ubuntu0.1` | `60-libedgetpu1-std.rules`, `60-gasket-dkms.rules` |
-| `usbutils` | — | `lsusb`, `lsusb -t` |
-| `strace` | — | used to diagnose the apt-over-IPv6 stall (optional at runtime) |
+| `usbutils` | `1:019-1` | `lsusb`, `lsusb -t` |
+| `strace` | `6.19+ds-0ubuntu5` | used to diagnose the apt-over-IPv6 stall (optional at runtime) |
 
 ### Storage / diagnostics / utilities
 
 | Package | Installed version | Role |
 |---|---|---|
 | `smartmontools` | `7.5-2` | SMART health on StarTech SATA SSD (`smartctl -a /dev/sda`) |
-| `curl` | — | downloads Coral `.deb`s, models, `uv` installer |
+| `curl` | `8.18.0-1ubuntu2.9` | downloads Coral `.deb`s, models, `uv` installer |
 | `python3-venv` | `3.14.3-0ubuntu2` | system Python venv module (robot runtime uses `uv` + Python 3.11 instead) |
 
 ## 2. `.deb` packages installed outside apt (Google Coral apt repo is 404)
