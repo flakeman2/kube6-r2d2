@@ -79,7 +79,7 @@ used by `hey-jarvis` on this machine.
 | `efficientdet_lite0_320_ptq_edgetpu.tflite` | `google-coral/test_data` raw | 5.7 MB |
 | `coco_labels.txt` | `google-coral/test_data` raw (0-based; index 0 = `person`) | 661 B |
 | `parrot.jpg` | `google-coral/test_data` raw (smoke test) | 583 KB |
-| `sounds/*.wav` (29 phonemes) | `flakeman2/PyTalk-R2D2` | 22050 Hz, 16-bit mono |
+| `sounds/*.wav` (31 phonemes) | `flakeman2/PyTalk-R2D2` | 22050 Hz, 16-bit mono |
 
 Verified TPU performance: ~70–80 ms dummy invoke, ~96 ms real `parrot.jpg`
 detection (`bird` @ 0.88), 0 UAS/I/O errors on SSD.
