@@ -24,6 +24,8 @@ for the full hardware/BOM, storage post-mortem, tuning, and roadmap.
 | `kube6_r2d2/camera.py` | `rpicam-vid --codec yuv420` raw frame source (I420→RGB in numpy) + still-image source for tests |
 | `kube6_r2d2/controller.py` | Proportional follow controller + Freenove chassis driver + safety interlock |
 | `kube6_r2d2/follow.py` | Main CLI loop + debounced R2-D2 voice events |
+| `kube6_r2d2/listener.py` | Speech listener: `hey jarvis` wake word → utterance capture → `faster-whisper` STT → local intent table → R2-D2 reply (no motor control) |
+| `training/wakeword/` | Parked recipe to train a custom `hey R2-D2` openWakeWord model (not needed while `hey_jarvis` is used) |
 | `r2d2_say.py` | Port of `flakeman2/PyTalk-R2D2` to Python 3 (`sounddevice`/`aplay`) |
 | `sounds/*.wav` | 29 R2-D2 phonemes, 22050 Hz 16-bit mono (MIT, see `LICENSE-PyTalk-R2D2`) |
 | `compat/smbus.py` | `smbus` → `smbus2` shim so Freenove modules load in the Python 3.11 venv |
@@ -91,6 +93,12 @@ $VENV -m kube6_r2d2.follow --dry-run --image ~/robot/models/parrot.jpg -v
 
 # Live follow-me (CSI camera + motors + voice)
 $VENV -m kube6_r2d2.follow -v
+
+# Always-on speech listener: "hey jarvis" -> utterance -> STT -> intent -> R2-D2 reply
+$VENV -m kube6_r2d2.listener -v
+
+# Offline listener test against a recorded 16 kHz mono clip
+$VENV -m kube6_r2d2.listener --wav /tmp/mic_speech.wav --once -v
 
 # R2-D2 speech output
 $VENV r2d2_say.py "hello there"
